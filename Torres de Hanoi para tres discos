@@ -1,0 +1,184 @@
+import tkinter as tk
+import time
+
+class Pila:
+
+    def __init__(self, capacidad):
+        self.capacidad = capacidad
+        self.tope = 0
+        self.elementos = [0] * capacidad
+
+    def vacia(self):
+        return self.tope == 0
+
+    def llena(self):
+        return self.tope == self.capacidad
+
+    def push(self, valor):
+
+        if not self.llena():
+            self.elementos[self.tope] = valor
+            self.tope += 1
+
+    def pop(self):
+
+        if not self.vacia():
+            self.tope -= 1
+            return self.elementos[self.tope]
+
+
+class HanoiVisual:
+
+    def __init__(self, ventana):
+
+        self.ventana = ventana
+        self.ventana.title("Simulador Torres de Hanoi")
+        self.ventana.configure(bg="#1c1c2b")
+
+        panel = tk.Frame(ventana, bg="#1c1c2b")
+        panel.pack(pady=10)
+
+        tk.Label(panel, text="Número de discos:", fg="white", bg="#1c1c2b").pack(side=tk.LEFT)
+
+        self.campo = tk.Entry(panel, width=5)
+        self.campo.pack(side=tk.LEFT, padx=5)
+        self.campo.insert(0, "3")
+
+        tk.Button(panel, text="Iniciar", bg="#00c853", fg="white",
+                  command=self.aplicar).pack(side=tk.LEFT, padx=5)
+
+        tk.Button(panel, text="Reiniciar", bg="#ff5252", fg="white",
+                  command=self.reiniciar).pack(side=tk.LEFT)
+
+        self.info = tk.Label(ventana, text="", fg="white", bg="#1c1c2b")
+        self.info.pack()
+
+        self.canvas = tk.Canvas(
+            ventana,
+            width=600,
+            height=350,
+            bg="#2a2a40",
+            highlightthickness=0
+        )
+        self.canvas.pack(pady=10)
+
+        self.discos = 3
+        self.reiniciar()
+
+    def aplicar(self):
+
+        try:
+            n = int(self.campo.get())
+
+            if n < 1:
+                n = 1
+            if n > 8:
+                n = 8
+
+            self.discos = n
+            self.reiniciar()
+
+        except:
+            pass
+
+    def reiniciar(self):
+
+        self.mov = 0
+
+        self.info.config(
+            text=f"Movimientos: {self.mov}  |  Óptimo: {2**self.discos-1}"
+        )
+
+        self.A = Pila(self.discos)
+        self.B = Pila(self.discos)
+        self.C = Pila(self.discos)
+
+        for i in range(self.discos, 0, -1):
+            self.A.push(i)
+
+        self.dibujar()
+
+        self.ventana.after(600, self.empezar)
+
+    def empezar(self):
+
+        self.resolver(self.discos, self.A, self.B, self.C)
+
+    def mover_disco(self, origen, destino):
+
+        disco = origen.pop()
+        destino.push(disco)
+
+        self.mov += 1
+
+        self.info.config(
+            text=f"Movimientos: {self.mov}  |  Óptimo: {2**self.discos-1}"
+        )
+
+        self.dibujar()
+
+        self.ventana.update()
+
+        time.sleep(0.5)
+
+    def resolver(self, n, origen, auxiliar, destino):
+
+        if n == 1:
+
+            self.mover_disco(origen, destino)
+
+        else:
+
+            self.resolver(n-1, origen, destino, auxiliar)
+
+            self.mover_disco(origen, destino)
+
+            self.resolver(n-1, auxiliar, origen, destino)
+
+    def dibujar(self):
+
+        self.canvas.delete("all")
+
+        posiciones = [150, 300, 450]
+
+        for x in posiciones:
+
+            self.canvas.create_rectangle(
+                x-5, 160, x+5, 300,
+                fill="#aaaaaa"
+            )
+
+            self.canvas.create_rectangle(
+                x-80, 300, x+80, 310,
+                fill="#888888"
+            )
+
+        torres = [self.A, self.B, self.C]
+
+        colores = ["#ff5252", "#ffca28", "#40c4ff",
+                   "#69f0ae", "#ea80fc", "#ff9100", "#00e5ff"]
+
+        for t, torre in enumerate(torres):
+
+            x = posiciones[t]
+
+            for i in range(torre.tope):
+
+                disco = torre.elementos[i]
+
+                ancho = disco * 15
+                y = 290 - i * 25
+
+                self.canvas.create_rectangle(
+                    x - ancho,
+                    y,
+                    x + ancho,
+                    y + 20,
+                    fill=colores[(disco-1) % len(colores)],
+                    outline="black"
+                )
+
+
+ventana = tk.Tk()
+app = HanoiVisual(ventana)
+ventana.mainloop()
